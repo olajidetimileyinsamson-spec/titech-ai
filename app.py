@@ -306,6 +306,10 @@ def authenticated(fn):
     def wrapper(*args, **kwargs):
 
         token = get_bearer_token()
+        print("TITECH AUTH CHECK:", {
+    "token_received": bool(token),
+    "auth_client_initialized": auth_client is not None
+})
 
         if not token or not auth_client:
             return jsonify({
