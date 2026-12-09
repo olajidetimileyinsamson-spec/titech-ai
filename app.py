@@ -1188,59 +1188,58 @@ def admin_data():
         )
     }
 
-    try:
+        try:
         admin_db = create_client(
-    SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY
-)
+            SUPABASE_URL,
+            SUPABASE_SERVICE_ROLE_KEY
+        )
 
-# Individual table pagination
-requested_table = request.args.get("table")
+        # Individual table pagination
+        requested_table = request.args.get("table")
 
-if requested_table:
-    if requested_table not in table_configs:
-        return jsonify({
-            "error": "Unknown database table."
-        }), 400
+        if requested_table:
+            if requested_table not in table_configs:
+                return jsonify({
+                    "error": "Unknown database table."
+                }), 400
 
-    try:
-        page = max(1, int(request.args.get("page", 1)))
-    except (TypeError, ValueError):
-        return jsonify({
-            "error": "Invalid page number."
-        }), 400
+            try:
+                page = max(1, int(request.args.get("page", 1)))
+            except (TypeError, ValueError):
+                return jsonify({
+                    "error": "Invalid page number."
+                }), 400
 
-    page_size = 100
-    start = (page - 1) * page_size
-    end = start + page_size - 1
+            page_size = 100
+            start = (page - 1) * page_size
+            end = start + page_size - 1
 
-    columns, order_column = table_configs[requested_table]
+            columns, order_column = table_configs[requested_table]
 
-    result = (
-        admin_db
-        .table(requested_table)
-        .select(columns, count="exact")
-        .order(order_column, desc=True)
-        .range(start, end)
-        .execute()
-    )
+            result = (
+                admin_db
+                .table(requested_table)
+                .select(columns, count="exact")
+                .order(order_column, desc=True)
+                .range(start, end)
+                .execute()
+            )
 
-    total = result.count or 0
+            total = result.count or 0
 
-    return jsonify({
-        "status": "online",
-        "table": requested_table,
-        "page": page,
-        "page_size": page_size,
-        "total": total,
-        "total_pages": (total + page_size - 1) // page_size,
-        "rows": result.data or []
-    })
+            return jsonify({
+                "status": "online",
+                "table": requested_table,
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "total_pages": (total + page_size - 1) // page_size,
+                "rows": result.data or []
+            })
 
-tables = {}
-counts = {}
-errors = {}
-
+        tables = {}
+        counts = {}
+        errors = {}
         
         
 
