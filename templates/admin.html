@@ -1,1 +1,736 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titech AI — Admin Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080d1b;
+            color: #f1f5ff;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            background: #0d1428;
+            border-right: 1px solid #202b45;
+            padding: 25px 16px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            margin: 0 0 8px 10px;
+            color: #fff;
+        }
+
+        .brand span {
+            color: #8b7bff;
+        }
+
+        .subtitle {
+            color: #8290ad;
+            font-size: 12px;
+            margin: 0 0 30px 10px;
+        }
+
+        .nav-label {
+            color: #667591;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 22px 10px 10px;
+        }
+
+        .nav-button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #aab7d1;
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 5px;
+        }
+
+        .nav-button:hover,
+        .nav-button.active {
+            background: #20294a;
+            color: #fff;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 7px;
+        }
+
+        .muted {
+            color: #8290ad;
+            font-size: 13px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button.action {
+            border: 1px solid #344363;
+            background: #151f38;
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button.action:hover {
+            background: #253354;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #111a30;
+            border: 1px solid #263451;
+            padding: 20px;
+            border-radius: 12px;
+            min-width: 0;
+        }
+
+        .card-label {
+            color: #91a0bd;
+            font-size: 13px;
+            margin-bottom: 13px;
+        }
+
+        .card-value {
+            font-size: 27px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .panel {
+            background: #111a30;
+            border: 1px solid #263451;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel h2 {
+            font-size: 17px;
+            margin-bottom: 16px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 13px 12px;
+            border-bottom: 1px solid #263451;
+            font-size: 12px;
+            white-space: nowrap;
+            max-width: 280px;
+        }
+
+        th {
+            color: #91a0bd;
+            font-weight: 600;
+            background: #151f38;
+        }
+
+        td {
+            color: #dce5fa;
+        }
+
+        td.truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .search {
+            width: 100%;
+            max-width: 420px;
+            padding: 12px 14px;
+            background: #0a1224;
+            color: #fff;
+            border: 1px solid #344363;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+
+        .search:focus {
+            border-color: #8978ff;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #1b3150;
+            color: #b9c9ff;
+            font-size: 11px;
+        }
+
+        .message {
+            color: #91a0bd;
+            padding: 18px 0;
+            font-size: 13px;
+        }
+
+        .error {
+            color: #ff8e9b;
+        }
+
+        .table-count {
+            color: #91a0bd;
+            font-size: 12px;
+            margin-bottom: 13px;
+        }
+
+        .footer {
+            color: #667591;
+            font-size: 12px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 1000px) {
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+                border-right: 0;
+                border-bottom: 1px solid #202b45;
+            }
+
+            .nav-label {
+                display: none;
+            }
+
+            .nav-list {
+                display: flex;
+                gap: 7px;
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+
+            .nav-button {
+                width: auto;
+                white-space: nowrap;
+                margin: 0;
+                padding: 10px 12px;
+            }
+
+            .main {
+                padding: 20px 14px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .cards {
+                gap: 10px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .card-value {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">TITECH <span>AI</span></div>
+        <div class="subtitle">Administration console</div>
+
+        <div class="nav-label">Main</div>
+
+        <div class="nav-list">
+            <button class="nav-button active" data-section="overview">Overview</button>
+            <button class="nav-button" data-section="ai">AI Activity</button>
+            <button class="nav-button" data-section="developer">Developer Platform</button>
+            <button class="nav-button" data-section="finance">Finance</button>
+            <button class="nav-button" data-section="whatsapp">WhatsApp AI</button>
+            <button class="nav-button" data-section="analytics">Analytics</button>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <div>
+                <h1 id="pageTitle">Admin Overview</h1>
+                <div class="muted">Titech AI platform management</div>
+            </div>
+
+            <div class="top-actions">
+                <button class="action" id="refreshButton">Refresh</button>
+                <button class="action" id="logoutButton">Sign out</button>
+            </div>
+        </div>
+
+        <div id="globalMessage" class="message">
+            Checking your session...
+        </div>
+
+        <section id="overview" class="section active">
+
+            <div class="cards">
+                <div class="card">
+                    <div class="card-label">Conversations</div>
+                    <div class="card-value" id="overviewConversations">—</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">Chat Messages</div>
+                    <div class="card-value" id="overviewMessages">—</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">API Requests</div>
+                    <div class="card-value" id="overviewRequests">—</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">Applications</div>
+                    <div class="card-value" id="overviewApplications">—</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Database Records</h2>
+                <div id="overviewCounts" class="message">
+                    Waiting for database connection...
+                </div>
+            </div>
+
+        </section>
+
+        <section id="ai" class="section">
+            <div class="panel">
+                <h2>AI Activity</h2>
+                <div id="aiTables"></div>
+            </div>
+        </section>
+
+        <section id="developer" class="section">
+            <div class="panel">
+                <h2>Developer Platform</h2>
+                <div id="developerTables"></div>
+            </div>
+        </section>
+
+        <section id="finance" class="section">
+            <div class="panel">
+                <h2>Finance Records</h2>
+                <div id="financeTables"></div>
+            </div>
+        </section>
+
+        <section id="whatsapp" class="section">
+            <div class="panel">
+                <h2>WhatsApp AI Records</h2>
+                <div id="whatsappTables"></div>
+            </div>
+        </section>
+
+        <section id="analytics" class="section">
+            <div class="panel">
+                <h2>Analytics Records</h2>
+                <div id="analyticsTables"></div>
+            </div>
+        </section>
+
+        <div class="footer">
+            Titech AI · Intelligence by Titech Group Ltd.
+        </div>
+
+    </main>
+</div>
+
+<script>
+    let supabaseClient = null;
+    let currentSession = null;
+    let dashboardData = null;
+
+    const tableGroups = {
+        ai: [
+            ["chats", "Legacy Chats"],
+            ["conversations", "Conversations"],
+            ["chat_messages", "Chat Messages"],
+            ["titech_legacy_conversation_map", "Legacy Conversation Map"]
+        ],
+
+        developer: [
+            ["titech_applications", "Applications"],
+            ["titech_api_keys", "API Keys"],
+            ["titech_api_usage", "API Usage"]
+        ],
+
+        finance: [
+            ["titech_api_wallets", "Wallets"],
+            ["titech_wallet_reservations", "Wallet Reservations"],
+            ["titech_wallet_transactions", "Wallet Transactions"],
+            ["titech_payments", "Payments"],
+            ["titech_subscriptions", "Subscriptions"]
+        ],
+
+        whatsapp: [
+            ["titech_whatsapp_businesses", "Connected Businesses"],
+            ["titech_whatsapp_conversations", "Customer Conversations"],
+            ["titech_whatsapp_messages", "Messages"],
+            ["titech_whatsapp_webhook_events", "Webhook Events"]
+        ],
+
+        analytics: [
+            ["clicks", "Clicks"],
+            ["views", "Views"]
+        ]
+    };
+
+    function showMessage(message, isError = false) {
+        const element = document.getElementById("globalMessage");
+        element.textContent = message;
+        element.className = isError ? "message error" : "message";
+    }
+
+    function formatValue(value) {
+        if (value === null || value === undefined) return "—";
+
+        if (typeof value === "object") {
+            return JSON.stringify(value);
+        }
+
+        return String(value);
+    }
+
+    function makeCell(value) {
+        const td = document.createElement("td");
+        td.textContent = formatValue(value);
+        td.className = "truncate";
+        td.title = formatValue(value);
+        return td;
+    }
+
+    function renderTable(container, tableName, title) {
+        const rows = dashboardData?.tables?.[tableName] || [];
+        const total = dashboardData?.counts?.[tableName] ?? rows.length;
+
+        const wrapper = document.createElement("div");
+        wrapper.style.marginBottom = "28px";
+
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        heading.style.marginBottom = "9px";
+        heading.style.fontSize = "15px";
+
+        const count = document.createElement("div");
+        count.className = "table-count";
+        count.textContent = total + " total records · showing " + rows.length;
+
+        const search = document.createElement("input");
+        search.className = "search";
+        search.placeholder = "Search " + title + "...";
+        search.setAttribute("aria-label", "Search " + title);
+
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "table-wrap";
+
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const tbody = document.createElement("tbody");
+
+        function drawRows(filter = "") {
+            tbody.replaceChildren();
+
+            const filtered = rows.filter(row =>
+                Object.values(row).some(value =>
+                    formatValue(value).toLowerCase().includes(filter.toLowerCase())
+                )
+            );
+
+            if (!filtered.length) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 20;
+                td.textContent = "No matching records.";
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            filtered.forEach(row => {
+                const tr = document.createElement("tr");
+
+                Object.values(row).forEach(value => {
+                    tr.appendChild(makeCell(value));
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        if (rows.length) {
+            const firstRow = rows[0];
+            const headerRow = document.createElement("tr");
+
+            Object.keys(firstRow).forEach(key => {
+                const th = document.createElement("th");
+                th.textContent = key;
+                headerRow.appendChild(th);
+            });
+
+            thead.appendChild(headerRow);
+        }
+
+        search.addEventListener("input", () => drawRows(search.value));
+
+        table.append(thead, tbody);
+        tableWrap.appendChild(table);
+        wrapper.append(heading, count, search, tableWrap);
+        container.appendChild(wrapper);
+
+        drawRows();
+    }
+
+    function renderDashboard() {
+        if (!dashboardData || !dashboardData.tables) return;
+
+        document.getElementById("overviewConversations").textContent =
+            dashboardData.counts?.conversations ?? "—";
+
+        document.getElementById("overviewMessages").textContent =
+            dashboardData.counts?.chat_messages ?? "—";
+
+        document.getElementById("overviewRequests").textContent =
+            dashboardData.counts?.titech_api_usage ?? "—";
+
+        document.getElementById("overviewApplications").textContent =
+            dashboardData.counts?.titech_applications ?? "—";
+
+        const overview = document.getElementById("overviewCounts");
+        overview.replaceChildren();
+
+        Object.entries(dashboardData.counts || {}).forEach(([name, count]) => {
+            const line = document.createElement("div");
+            line.style.padding = "7px 0";
+            line.style.borderBottom = "1px solid #263451";
+            line.textContent = name + ": " + count;
+            overview.appendChild(line);
+        });
+
+        Object.entries(tableGroups).forEach(([group, tables]) => {
+            const container = document.getElementById(group + "Tables");
+            container.replaceChildren();
+
+            tables.forEach(([tableName, title]) => {
+                renderTable(container, tableName, title);
+            });
+        });
+    }
+
+    async function loadDashboard() {
+        showMessage("Loading admin dashboard...");
+
+        try {
+            const { data, error } = await supabaseClient.auth.getSession();
+
+            if (error || !data.session) {
+                window.location.replace("/login");
+                return;
+            }
+
+            currentSession = data.session;
+
+            const response = await fetch("/admin/data", {
+                method: "GET",
+                headers: {
+                    "Authorization": "Bearer " + currentSession.access_token
+                },
+                cache: "no-store"
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (response.status === 401) {
+                window.location.replace("/login");
+                return;
+            }
+
+            if (response.status === 403) {
+                showMessage("Access denied. This account is not authorized to view the admin dashboard.", true);
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(result.error || "Could not load dashboard data.");
+            }
+
+            dashboardData = result;
+            renderDashboard();
+
+            showMessage("Dashboard connected successfully.");
+
+        } catch (error) {
+            showMessage(error.message || "Dashboard connection failed.", true);
+        }
+    }
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll(".nav-button").forEach(item =>
+                item.classList.remove("active")
+            );
+
+            document.querySelectorAll(".section").forEach(section =>
+                section.classList.remove("active")
+            );
+
+            button.classList.add("active");
+
+            const section = button.dataset.section;
+            document.getElementById(section).classList.add("active");
+
+            document.getElementById("pageTitle").textContent =
+                button.textContent;
+        });
+    });
+
+    document.getElementById("refreshButton").addEventListener("click", loadDashboard);
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+        if (supabaseClient) {
+            await supabaseClient.auth.signOut();
+        }
+
+        window.location.replace("/login");
+    });
+
+    async function initializeAdmin() {
+        try {
+            const response = await fetch("/config", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load application configuration.");
+            }
+
+            const config = await response.json();
+
+            if (!config.supabase_url || !config.supabase_anon_key) {
+                throw new Error("Supabase configuration is incomplete.");
+            }
+
+            supabaseClient = window.supabase.createClient(
+                config.supabase_url,
+                config.supabase_anon_key
+            );
+
+            const { data, error } = await supabaseClient.auth.getSession();
+
+            if (error || !data.session) {
+                window.location.replace("/login");
+                return;
+            }
+
+            currentSession = data.session;
+
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                currentSession = session;
+
+                if (!session) {
+                    window.location.replace("/login");
+                }
+            });
+
+            await loadDashboard();
+
+        } catch (error) {
+            showMessage(error.message || "Admin initialization failed.", true);
+        }
+    }
+
+    initializeAdmin();
+</script>
+
+</body>
+</html>
+
