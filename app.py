@@ -1101,6 +1101,147 @@ def admin():
     return render_template("admin.html")
 
 
+@app.route("/admin/data", methods=["GET"])
+@authenticated
+def admin_data():
+
+    if not ADMIN_EMAIL or user_email() != ADMIN_EMAIL:
+        return jsonify({"error": "Not authorized."}), 403
+
+    if not SUPABASE_SERVICE_ROLE_KEY:
+        return jsonify({
+            "error": "Admin database access is not configured."
+        }), 503
+
+    table_configs = {
+        "chat_messages": (
+            "id,conversation_id,user_id,role,content,image_url,sources,created_at,legacy_chat_id",
+            "created_at"
+        ),
+        "chats": (
+            "id,user_email,username,message,reply,personality,created_at",
+            "created_at"
+        ),
+        "clicks": (
+            "id,code,ip,ua,ref,created_at",
+            "created_at"
+        ),
+        "conversations": (
+            "id,user_id,title,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_api_keys": (
+            "id,application_id,name,key_prefix,environment,status,last_used_at,expires_at,revoked_at,created_at",
+            "created_at"
+        ),
+        "titech_api_usage": (
+            "id,application_id,api_key_id,endpoint,model,request_count,input_tokens,output_tokens,status_code,cost_minor,currency,created_at,cached_input_tokens,tavily_search_requests,tavily_credits,groq_cost_usd_micros,tavily_cost_usd_micros,provider_cost_usd_micros,provider_cost_ngn_kobo,fx_rate_ngn_per_usd,cost_calculation_version",
+            "created_at"
+        ),
+        "titech_api_wallets": (
+            "id,application_id,balance_minor,currency,status,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_applications": (
+            "id,developer_id,name,description,personality,status,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_legacy_conversation_map": (
+            "user_id,conversation_id",
+            "conversation_id"
+        ),
+        "titech_payments": (
+            "id,application_id,subscription_id,provider,provider_reference,amount_minor,currency,status,paid_at,created_at",
+            "created_at"
+        ),
+        "titech_subscriptions": (
+            "id,application_id,plan_name,status,billing_provider,currency,amount_minor,billing_interval,current_period_start,current_period_end,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_wallet_reservations": (
+            "id,application_id,wallet_id,amount_minor,status,reference,usage_id,expires_at,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_wallet_transactions": (
+            "id,wallet_id,application_id,transaction_type,amount_minor,balance_before_minor,balance_after_minor,currency,reference,payment_id,usage_id,description,created_at",
+            "created_at"
+        ),
+        "titech_whatsapp_businesses": (
+            "id,owner_id,business_name,phone_number,connection_status,assistant_enabled,business_description,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_whatsapp_conversations": (
+            "id,business_id,customer_wa_id,customer_name,status,human_takeover,last_message_at,created_at,updated_at",
+            "created_at"
+        ),
+        "titech_whatsapp_messages": (
+            "id,conversation_id,provider_message_id,direction,sender_type,message_type,content,delivery_status,created_at",
+            "created_at"
+        ),
+        "titech_whatsapp_webhook_events": (
+            "id,provider,event_id,processing_status,received_at,processed_at",
+            "received_at"
+        ),
+        "views": (
+            "id,created_at",
+            "created_at"
+        )
+    }
+
+    try:
+        admin_db = create_client(
+            SUPABASE_URL,
+            SUPABASE_SERVICE_ROLE_KEY
+        )
+
+        tables = {}
+        counts = {}
+        errors = {}
+
+        for table_name, config in table_configs.items():
+
+            columns, order_column = config
+
+            try:
+                result = (
+                    admin_db
+                    .table(table_name)
+                    .select(columns, count="exact")
+                    .order(order_column, desc=True)
+                    .limit(100)
+                    .execute()
+                )
+
+                tables[table_name] = result.data or []
+                counts[table_name] = result.count or 0
+
+            except Exception as table_error:
+                print(
+                    "Admin table error:",
+                    table_name,
+                    type(table_error).__name__
+                )
+
+                tables[table_name] = []
+                counts[table_name] = 0
+                errors[table_name] = "Unable to load this table."
+
+        return jsonify({
+            "status": "online",
+            "tables": tables,
+            "counts": counts,
+            "errors": errors
+        })
+
+    except Exception as exc:
+        print("Admin data error:", type(exc).__name__)
+
+        return jsonify({
+            "error": "Unable to load admin database records."
+        }), 503
+
+
+
 # =========================================================
 # PUBLIC SUPABASE CONFIGURATION
 # =========================================================
