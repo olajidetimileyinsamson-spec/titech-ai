@@ -1189,8 +1189,7 @@ def admin_data():
     }
 
     try:
-        
-admin_db = create_client(
+        admin_db = create_client(
     SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY
 )
