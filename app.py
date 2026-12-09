@@ -1096,6 +1096,10 @@ def home():
 def login():
     return render_template("login.html")
 
+@app.route("/admin")
+def admin():
+    return render_template("admin.html")
+
 
 # =========================================================
 # PUBLIC SUPABASE CONFIGURATION
