@@ -1241,6 +1241,8 @@ tables = {}
 counts = {}
 errors = {}
 
+        
+        
 
         for table_name, config in table_configs.items():
 
