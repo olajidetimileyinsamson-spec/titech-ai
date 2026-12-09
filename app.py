@@ -1605,7 +1605,6 @@ def translate():
 # =========================================================
 # ADMIN STATISTICS
 # =========================================================
-
 @app.route("/stats", methods=["GET"])
 @authenticated
 def stats():
@@ -1667,6 +1666,7 @@ def stats():
         return jsonify({
             "error": "Statistics are not available."
         }), 503
+
 
 
 # =========================================================
